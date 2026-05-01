@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>BRD Prediction System</title>
+
+<style>
+body {
+    background: #f4f4f4;
+    font-family: Arial;
+    text-align: center;
+}
+.container {
+    background: white;
+    padding: 20px;
+    max-width: 600px;
+    margin: auto;
+    border-radius: 10px;
+}
+input, select {
+    width: 80%;
+    padding: 10px;
+    margin: 10px;
+}
+button {
+    padding: 10px;
+    background: blue;
+    color: white;
+    border: none;
+    cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+<h1>BRD Prediction</h1>
+
+<h3>Upload Dataset</h3>
+<form id="train-form">
+<input type="file" name="file" required>
+<button type="submit">Train Model</button>
+</form>
+<p id="train-status"></p>
+
+<h3>Enter Details</h3>
+<form id="predict-form">
+
+<select name="gender">
+<option value="0">Male</option>
+<option value="1">Female</option>
+</select>
+
+<select name="nasal">
+<option value="0">None</option>
+<option value="1">Normal</option>
+<option value="2">Worse</option>
+</select>
+
+<select name="eye">
+<option value="0">None</option>
+<option value="1">Normal</option>
+<option value="2">Worse</option>
+</select>
+
+<select name="ear">
+<option value="0">None</option>
+<option value="1">Normal</option>
+<option value="2">Worse</option>
+</select>
+
+<select name="cough">
+<option value="0">None</option>
+<option value="1">Normal</option>
+<option value="2">Worse</option>
+</select>
+
+<input type="number" name="temp_score" placeholder="Temperature" required>
+<input type="number" name="weight" placeholder="Weight" required>
+<input type="number" name="lying_bouts" placeholder="Lying Bouts" required>
+
+<button type="submit">Predict</button>
+</form>
+
+<p id="prediction"></p>
+</div>
+
+<script>
+// TRAIN
+document.getElementById("train-form").onsubmit = async (e) => {
+    e.preventDefault();
+
+    let formData = new FormData(e.target);
+    document.getElementById("train-status").innerText = "Training...";
+
+    let res = await fetch('/train', {
+        method: 'POST',
+        body: formData
+    });
+
+    let data = await res.json();
+    document.getElementById("train-status").innerText =
+        data.message || data.error;
+};
+
+// PREDICT
+document.getElementById("predict-form").onsubmit = async (e) => {
+    e.preventDefault();
+
+    let formData = new FormData(e.target);
+    let values = [];
+
+    for (let pair of formData.entries()) {
+        let val = parseFloat(pair[1]);
+
+        if (isNaN(val)) {
+            alert("Invalid input");
+            return;
+        }
+
+        values.push(val);
+    }
+
+    document.getElementById("prediction").innerText = "Predicting...";
+
+    let res = await fetch('/predict_manual', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ features: values })
+    });
+
+    let data = await res.json();
+    document.getElementById("prediction").innerText =
+        data.prediction || data.error;
+};
+</script>
+
+</body>
+</html>
